@@ -10,7 +10,7 @@
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
 2. Clone **your fork** in your Ubuntu environment (WSL on Windows, your OrbStack machine on Mac).
-3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission.
+3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission. A word in angle brackets in a command, like `<handle>` or `<id>`, is a placeholder: replace it, brackets included, with your own value.
 4. Answer the questions in [`SUBMISSION.md`](SUBMISSION.md). Where a question asks for output, paste it in a code block. No screenshots needed.
 5. Commit and push. Open the **Actions** tab of your fork (click *I understand my workflows, go ahead and enable them* the first time). The **Lab check** shows what is still missing.
 6. When the check is green, **submit the URL of your fork** in the course platform.
@@ -22,7 +22,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif" width="300" alt="Containers on two networks with the database reachable only from inside"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=e253d025" width="300" alt="Containers on two networks with the database reachable only from inside"></p>
 
 Your mentor pulls a chair over. *"The team moves Pollie to Docker Compose next week. Before that I want one engineer to know what Compose will do **for** us, so you will do it the hard way once: five containers, two networks, one volume, no orchestration. Three requirements came from security and operations. I will read them out, you build, and we talk when it breaks."*
 
@@ -44,6 +44,9 @@ Your mentor pulls a chair over. *"The team moves Pollie to Docker Compose next w
 
 ## Part 0 - Set the scene
 
+> [!IMPORTANT]
+> **Port 8080 must be free** (the web container publishes it). Run `docker ps`: if an earlier lab's container still shows `8080->`, remove it with `docker rm -f NAME`. Do not remove containers that are not yours.
+
 Fork this repository, clone your fork, and run:
 
 ```bash
@@ -64,7 +67,7 @@ browser ──> pw-web (Nginx, :8080) ──/api──> pw-api ──> pw-db (Po
 
 ## Part 1 - How containers find each other
 
-<p align="center"><img src="assets/gifs/recon.gif" width="640" alt="Terminal recording: two containers on the default bridge cannot resolve each other by name, two on a user-defined network can"></p>
+<p align="center"><img src="assets/gifs/recon.gif?v=05beef28" width="640" alt="Terminal recording: two containers on the default bridge cannot resolve each other by name, two on a user-defined network can"></p>
 
 Do these with throwaway containers (names starting with `dns-`; teardown removes them).
 
@@ -108,6 +111,31 @@ Rules:
 | Label every container, network and volume with `lab=docker-pollie-by-hand` | teardown finds them by label |
 
 The API and the worker will not start if PostgreSQL is not ready. Start the database first and **wait** for it (`docker exec pw-db pg_isready -U postgres -d pollie`).
+
+<details>
+<summary>Show how the first half of <code>stack.sh</code> looks (the rest follows the same pattern)</summary>
+
+Start the script by removing what a previous run left, so it can run again. Then networks and volume, then the database, then wait for it. Everything the lab creates carries the label:
+
+```bash
+L="--label lab=docker-pollie-by-hand"
+
+docker rm -f pw-web pw-api pw-worker pw-redis pw-db 2>/dev/null || true
+
+docker network inspect pw-frontend >/dev/null 2>&1 || docker network create $L pw-frontend
+docker network inspect pw-backend  >/dev/null 2>&1 || docker network create $L pw-backend
+docker volume create $L pw-pgdata >/dev/null          # safe to repeat: it keeps the data
+
+docker run -d --name pw-db $L --network pw-backend --restart unless-stopped \
+  -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=pollie \
+  -v pw-pgdata:/var/lib/postgresql/data postgres:16-alpine
+
+until docker exec pw-db pg_isready -U postgres -d pollie >/dev/null 2>&1; do sleep 1; done
+```
+
+Then `pw-redis` (`redis:7-alpine`, `pw-backend`), `pw-api` and `pw-worker` (image `pollie:lab3`, `--env-file lab.env`; the API also needs `docker network connect pw-frontend pw-api` after it starts) and `pw-web` (`nginx:alpine`, the two read-only mounts, the published port). Use `$(pwd)/nginx.conf` for the bind mount: Docker needs an absolute path.
+
+</details>
 
 > [!TIP]
 > **Checkpoint** Open `http://localhost:8080`: Pollie loads. Create a poll in the browser and vote. Watch `docker logs -f pw-worker` while you do: the vote shows up there.
@@ -162,7 +190,7 @@ Commit `backup.sql`. Then prove it is restorable: create a fresh volume and data
 
 ## Part 6 - Prove it
 
-<p align="center"><img src="assets/gifs/verify.gif" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 27 of 27"></p>
+<p align="center"><img src="assets/gifs/verify.gif?v=9fc795a4" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 27 of 27"></p>
 
 ```bash
 ./verify.sh
@@ -181,7 +209,7 @@ It runs your `stack.sh` **twice** (it must be idempotent), inspects networks, mo
 <!-- teardown:start (generated by labs.py, do not edit) -->
 ## Tear down (mandatory)
 
-<p align="center"><img src="assets/gifs/teardown.gif" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 8 of 8"></p>
+<p align="center"><img src="assets/gifs/teardown.gif?v=202f71da" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 8 of 8"></p>
 
 Resources left behind cost money, keep doors open and pollute the next lab. Removing what you created is part of the job, so it is part of the submission: **you must prove it is gone**.
 

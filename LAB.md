@@ -21,6 +21,9 @@ Your mentor pulls a chair over. *"The team moves Pollie to Docker Compose next w
 
 ## Part 0 - Set the scene
 
+> [!IMPORTANT]
+> **Port 8080 must be free** (the web container publishes it). Run `docker ps`: if an earlier lab's container still shows `8080->`, remove it with `docker rm -f NAME`. Do not remove containers that are not yours.
+
 Fork this repository, clone your fork, and run:
 
 ```bash
@@ -81,6 +84,31 @@ Rules:
 | Label every container, network and volume with `lab=docker-pollie-by-hand` | teardown finds them by label |
 
 The API and the worker will not start if PostgreSQL is not ready. Start the database first and **wait** for it (`docker exec pw-db pg_isready -U postgres -d pollie`).
+
+<details>
+<summary>Show how the first half of <code>stack.sh</code> looks (the rest follows the same pattern)</summary>
+
+Start the script by removing what a previous run left, so it can run again. Then networks and volume, then the database, then wait for it. Everything the lab creates carries the label:
+
+```bash
+L="--label lab=docker-pollie-by-hand"
+
+docker rm -f pw-web pw-api pw-worker pw-redis pw-db 2>/dev/null || true
+
+docker network inspect pw-frontend >/dev/null 2>&1 || docker network create $L pw-frontend
+docker network inspect pw-backend  >/dev/null 2>&1 || docker network create $L pw-backend
+docker volume create $L pw-pgdata >/dev/null          # safe to repeat: it keeps the data
+
+docker run -d --name pw-db $L --network pw-backend --restart unless-stopped \
+  -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=pollie \
+  -v pw-pgdata:/var/lib/postgresql/data postgres:16-alpine
+
+until docker exec pw-db pg_isready -U postgres -d pollie >/dev/null 2>&1; do sleep 1; done
+```
+
+Then `pw-redis` (`redis:7-alpine`, `pw-backend`), `pw-api` and `pw-worker` (image `pollie:lab3`, `--env-file lab.env`; the API also needs `docker network connect pw-frontend pw-api` after it starts) and `pw-web` (`nginx:alpine`, the two read-only mounts, the published port). Use `$(pwd)/nginx.conf` for the bind mount: Docker needs an absolute path.
+
+</details>
 
 > **Checkpoint** Open `http://localhost:8080`: Pollie loads. Create a poll in the browser and vote. Watch `docker logs -f pw-worker` while you do: the vote shows up there.
 
