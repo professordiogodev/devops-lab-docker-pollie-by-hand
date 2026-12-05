@@ -106,7 +106,7 @@ docker run -d --name pw-db $L --network pw-backend --restart unless-stopped \
 until docker exec pw-db pg_isready -U postgres -d pollie >/dev/null 2>&1; do sleep 1; done
 ```
 
-Then `pw-redis` (`redis:7-alpine`, `pw-backend`), `pw-api` and `pw-worker` (image `pollie:lab3`, `--env-file lab.env`; the API also needs `docker network connect pw-frontend pw-api` after it starts) and `pw-web` (`nginx:alpine`, the two read-only mounts, the published port). Use `$(pwd)/nginx.conf` for the bind mount: Docker needs an absolute path.
+Then `pw-redis` (`redis:7-alpine`, `pw-backend`), `pw-api` and `pw-worker` (image `pollie:lab3`, `--env-file lab.env`; start the API on `pw-backend`, then give it its second network with `docker network connect pw-frontend pw-api`) and `pw-web` (`nginx:alpine`, the two read-only mounts, the published port). Use `$(pwd)/nginx.conf` for the bind mount: Docker needs an absolute path.
 
 </details>
 
