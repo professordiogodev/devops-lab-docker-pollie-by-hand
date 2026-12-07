@@ -53,6 +53,8 @@ Fork this repository, clone your fork, and run:
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 It clones Pollie into `./pollie`, pulls the base images and builds the image you will run, `pollie:lab3`. You also get `nginx.conf` (ready to mount), `lab.env` (the settings for the Pollie containers) and a `stack.sh` that is empty: that one is yours.
 
 The target picture:
