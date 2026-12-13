@@ -25,7 +25,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif?v=e253d025" width="300" alt="Containers on two networks with the database reachable only from inside"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=4c3e63a9" width="300" alt="Containers on two networks with the database reachable only from inside"></p>
 
 Your mentor pulls a chair over. *"The team moves Pollie to Docker Compose next week. Before that I want one engineer to know what Compose will do **for** us, so you will do it the hard way once: five containers, two networks, one volume, no orchestration. Three requirements came from security and operations. I will read them out, you build, and we talk when it breaks."*
 
